@@ -403,17 +403,17 @@ create policy "System can insert notifications" on notifications for insert with
 create policy "Users can mark own notifications as read" on notifications for update using (auth.uid() = recipient_id);
 
 -- CONVERSATIONS
-create policy "Participants can view conversations" on conversations for select using (auth.uid() = any(participant_ids));
-create policy "Authenticated users can create conversations" on conversations for insert with check (auth.uid() = any(participant_ids));
-create policy "Participants can update conversations" on conversations for update using (auth.uid() = any(participant_ids));
+create policy "Participants can view conversations" on conversations for select using (participant_ids @> array[auth.uid()]);
+create policy "Authenticated users can create conversations" on conversations for insert with check (participant_ids @> array[auth.uid()]);
+create policy "Participants can update conversations" on conversations for update using (participant_ids @> array[auth.uid()]);
 
 -- MESSAGES
 create policy "Participants can view messages" on messages for select using (
-  auth.uid() = any((select participant_ids from conversations where id = conversation_id))
+  (select participant_ids from conversations where id = conversation_id) @> array[auth.uid()]
 );
 create policy "Participants can send messages" on messages for insert with check (
   auth.uid() = sender_id and
-  auth.uid() = any((select participant_ids from conversations where id = conversation_id))
+  (select participant_ids from conversations where id = conversation_id) @> array[auth.uid()]
 );
 create policy "Senders can update their messages" on messages for update using (auth.uid() = sender_id);
 
